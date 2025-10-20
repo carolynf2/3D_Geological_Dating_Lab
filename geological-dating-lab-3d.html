@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Geological Dating Lab - Relative Age Determination</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .scenario-tabs {
+            display: flex;
+            gap: 10px;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px;
+            background: #f0f0f0;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .tab:hover {
+            background: #e0e0e0;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+            border-color: #5568d3;
+        }
+
+        .tab.completed {
+            background: #48bb78;
+            color: white;
+        }
+
+        .canvas-container {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        #canvas3d {
+            width: 100%;
+            height: 500px;
+            border-radius: 8px;
+            display: block;
+            background: linear-gradient(to bottom, #87CEEB 0%, #f0f0f0 100%);
+        }
+
+        .canvas-overlay {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            background: rgba(255,255,255,0.95);
+            padding: 15px;
+            border-radius: 8px;
+            max-width: 300px;
+            pointer-events: none;
+        }
+
+        .canvas-overlay h3 {
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .canvas-overlay p {
+            font-size: 13px;
+            line-height: 1.5;
+            color: #555;
+        }
+
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .info-panel, .timeline-panel, .controls-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .panel-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .instructions {
+            background: #f8f9ff;
+            padding: 12px;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+            margin-bottom: 15px;
+        }
+
+        .instructions p {
+            font-size: 13px;
+            line-height: 1.6;
+            color: #555;
+        }
+
+        .feature-list {
+            list-style: none;
+            margin-top: 10px;
+        }
+
+        .feature-item {
+            padding: 8px;
+            margin-bottom: 6px;
+            background: #f5f5f5;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 13px;
+        }
+
+        .feature-item:hover {
+            background: #e8e8e8;
+        }
+
+        .feature-item.identified {
+            background: #c6f6d5;
+            border-left: 3px solid #48bb78;
+        }
+
+        .timeline {
+            position: relative;
+            padding: 10px 0;
+            min-height: 60px;
+        }
+
+        .timeline-axis {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+            padding: 0 10px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 100%;
+            pointer-events: none;
+        }
+
+        .timeline-label {
+            font-weight: 600;
+            font-size: 11px;
+            color: #667eea;
+            text-transform: uppercase;
+            padding: 5px 8px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .timeline-youngest {
+            align-self: flex-start;
+        }
+
+        .timeline-oldest {
+            align-self: flex-start;
+        }
+
+        .timeline-line {
+            width: 3px;
+            background: linear-gradient(to top, #764ba2, #667eea);
+            border-radius: 2px;
+            position: absolute;
+            height: calc(100% - 80px);
+            top: 40px;
+            left: 5px;
+        }
+
+        .drop-zones {
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 10px;
+            margin-top: 30px;
+            padding-left: 15px;
+        }
+
+        .drop-zone {
+            min-height: 45px;
+            border: 2px dashed #ccc;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: #999;
+            transition: all 0.3s;
+            padding: 8px;
+        }
+
+        .drop-zone.drag-over {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .drop-zone.filled {
+            border-style: solid;
+            border-color: #667eea;
+        }
+
+        .draggable-item {
+            padding: 10px 15px;
+            background: #667eea;
+            color: white;
+            border-radius: 6px;
+            cursor: move;
+            font-size: 13px;
+            text-align: center;
+            user-select: none;
+            margin-bottom: 8px;
+            transition: all 0.2s;
+        }
+
+        .draggable-item:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .draggable-item.dragging {
+            opacity: 0.5;
+        }
+
+        .draggable-item.correct {
+            background: #48bb78;
+        }
+
+        .draggable-item.incorrect {
+            background: #f56565;
+        }
+
+        .draggables-container {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 15px;
+        }
+
+        .button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .button-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .button-primary:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .button-secondary {
+            background: #e2e8f0;
+            color: #333;
+        }
+
+        .button-secondary:hover:not(:disabled) {
+            background: #cbd5e0;
+        }
+
+        .button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .button-group .button {
+            flex: 1;
+        }
+
+        .hint-button {
+            background: #fbbf24;
+            color: #78350f;
+            position: relative;
+        }
+
+        .hint-button:hover:not(:disabled) {
+            background: #f59e0b;
+        }
+
+        .hint-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #dc2626;
+            color: white;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .principles-button {
+            background: #8b5cf6;
+            color: white;
+        }
+
+        .principles-button:hover {
+            background: #7c3aed;
+        }
+
+        .feedback-box {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 6px;
+            display: none;
+        }
+
+        .feedback-box.show {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .feedback-box.success {
+            background: #c6f6d5;
+            border-left: 4px solid #48bb78;
+        }
+
+        .feedback-box.error {
+            background: #fed7d7;
+            border-left: 4px solid #f56565;
+        }
+
+        .feedback-box p {
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #e2e8f0;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            line-height: 1;
+            transition: all 0.2s;
+        }
+
+        .modal-close:hover {
+            background: #cbd5e0;
+            transform: rotate(90deg);
+        }
+
+        .modal h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .modal h3 {
+            color: #764ba2;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+
+        .modal p, .modal ul {
+            line-height: 1.8;
+            color: #555;
+            margin-bottom: 15px;
+        }
+
+        .modal ul {
+            padding-left: 20px;
+        }
+
+        .principle-box {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #667eea;
+        }
+
+        .summary-modal .score-display {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .summary-modal .score-number {
+            font-size: 48px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .scenario-summary {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .scenario-summary h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .answer-review {
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .correct-order {
+            background: #c6f6d5;
+            padding: 10px;
+            border-radius: 6px;
+            margin: 10px 0;
+        }
+
+        .progress-indicator {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-top: 15px;
+        }
+
+        .progress-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #e2e8f0;
+        }
+
+        .progress-dot.completed {
+            background: #48bb78;
+        }
+
+        .progress-dot.active {
+            background: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.3);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .right-panel {
+                order: -1;
+            }
+        }
+
+        .click-indicator {
+            position: absolute;
+            color: white;
+            background: rgba(102, 126, 234, 0.9);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 100;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .highlight-mesh {
+            pointer-events: none;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>3D Geological Dating Lab</h1>
+            <p class="subtitle">Practice determining relative ages using the principles of inclusions and cross-cutting relationships</p>
+        </header>
+
+        <div class="main-content">
+            <div class="left-panel">
+                <div class="scenario-tabs">
+                    <div class="tab active" data-scenario="0">
+                        <div>Scenario 1</div>
+                        <small>Xenolith in Basalt</small>
+                    </div>
+                    <div class="tab" data-scenario="1">
+                        <div>Scenario 2</div>
+                        <small>Rip-up Clasts</small>
+                    </div>
+                    <div class="tab" data-scenario="2">
+                        <div>Scenario 3</div>
+                        <small>Faulted Layers</small>
+                    </div>
+                </div>
+
+                <div class="canvas-container">
+                    <canvas id="canvas3d"></canvas>
+                    <div class="canvas-overlay" id="scenarioInfo">
+                        <h3>Scenario 1: Xenolith in Basalt</h3>
+                        <p>Examine this outcrop showing a dark basalt lava flow containing a piece of lighter-colored diorite rock.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-panel">
+                <div class="info-panel">
+                    <div class="panel-title">
+                        <span>📋</span>
+                        <span>Instructions</span>
+                    </div>
+                    <div class="instructions">
+                        <p><strong>3D Controls:</strong> Drag to rotate • Shift+Drag to pan • Scroll to zoom</p>
+                        <p><strong>Step 1:</strong> Click on geological features in the 3D view to identify them.</p>
+                        <p><strong>Step 2:</strong> Drag features onto the timeline to order them from oldest to youngest.</p>
+                        <p><strong>Step 3:</strong> Submit your answer to check if you're correct!</p>
+                    </div>
+
+                    <div class="panel-title" style="margin-top: 20px;">
+                        <span>🔍</span>
+                        <span>Features to Identify</span>
+                    </div>
+                    <ul class="feature-list" id="featureList"></ul>
+
+                    <div class="progress-indicator">
+                        <span style="font-size: 12px; font-weight: 600;">Progress:</span>
+                        <div class="progress-dot active"></div>
+                        <div class="progress-dot"></div>
+                        <div class="progress-dot"></div>
+                    </div>
+                </div>
+
+                <div class="timeline-panel">
+                    <div class="panel-title">
+                        <span>📅</span>
+                        <span>Age Timeline</span>
+                    </div>
+
+                    <div class="timeline">
+                        <div class="timeline-axis">
+                            <span class="timeline-label timeline-youngest">⬆ Youngest (Most Recent)</span>
+                            <span class="timeline-label timeline-oldest">⬇ Oldest (First Formed)</span>
+                        </div>
+                        <div class="timeline-line"></div>
+                    </div>
+
+                    <div class="draggables-container" id="draggablesContainer"></div>
+
+                    <div class="drop-zones" id="dropZones"></div>
+
+                    <div class="feedback-box" id="feedbackBox"></div>
+                </div>
+
+                <div class="controls-panel">
+                    <div class="panel-title">
+                        <span>🎮</span>
+                        <span>Controls</span>
+                    </div>
+
+                    <div class="button-group">
+                        <button class="button button-secondary principles-button" id="principlesBtn">
+                            📚 Principles
+                        </button>
+                        <button class="button button-secondary hint-button" id="hintBtn">
+                            💡 Hint
+                            <span class="hint-badge" id="hintBadge">3</span>
+                        </button>
+                    </div>
+
+                    <div class="button-group">
+                        <button class="button button-secondary" id="resetBtn">
+                            🔄 Reset
+                        </button>
+                        <button class="button button-primary" id="submitBtn">
+                            ✓ Check Answer
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Principles Modal -->
+    <div class="modal" id="principlesModal">
+        <div class="modal-content">
+            <button class="modal-close" id="closePrinciples">✕</button>
+            <h2>Geological Principles for Relative Age Dating</h2>
+
+            <div class="principle-box">
+                <h3>Principle of Inclusions</h3>
+                <p><strong>Definition:</strong> Rock fragments (inclusions or xenoliths) contained within another rock must be older than the rock containing them.</p>
+                <p><strong>Reasoning:</strong> The fragment must already exist before it can be incorporated into another rock. For example, if a lava flow contains pieces of granite, the granite must have formed first, then been broken apart, and finally incorporated into the lava.</p>
+                <p><strong>Examples:</strong></p>
+                <ul>
+                    <li>Xenoliths in igneous rocks (pieces of country rock in magma)</li>
+                    <li>Rip-up clasts in sedimentary rocks (pieces of older sediment incorporated into younger sediment)</li>
+                </ul>
+            </div>
+
+            <div class="principle-box">
+                <h3>Principle of Cross-Cutting Relationships</h3>
+                <p><strong>Definition:</strong> A geological feature that cuts across or disrupts another feature must be younger than the feature it cuts.</p>
+                <p><strong>Reasoning:</strong> A rock or layer must exist before it can be cut or disrupted by another geological event. The cutting feature (like a fault, dike, or erosion surface) happens after the rocks it affects were already in place.</p>
+                <p><strong>Examples:</strong></p>
+                <ul>
+                    <li>Faults cutting through rock layers</li>
+                    <li>Dikes intruding into surrounding rocks</li>
+                    <li>Erosion surfaces cutting across older rocks</li>
+                </ul>
+            </div>
+
+            <p style="margin-top: 20px;"><strong>Tip:</strong> Always ask yourself: "What had to exist first for this relationship to form?" This will help you determine the relative ages!</p>
+        </div>
+    </div>
+
+    <!-- Hint Modal -->
+    <div class="modal" id="hintModal">
+        <div class="modal-content">
+            <button class="modal-close" id="closeHint">✕</button>
+            <h2>💡 Hint</h2>
+            <div id="hintContent"></div>
+        </div>
+    </div>
+
+    <!-- Summary Modal -->
+    <div class="modal summary-modal" id="summaryModal">
+        <div class="modal-content">
+            <button class="modal-close" id="closeSummary">✕</button>
+            <h2>📊 Lab Summary</h2>
+            <div class="score-display">
+                <div>Your Score</div>
+                <div class="score-number" id="finalScore">0</div>
+                <div id="scoreMessage"></div>
+            </div>
+            <div id="summaryContent"></div>
+            <button class="button button-primary" style="width: 100%; margin-top: 20px;" id="restartBtn">
+                🔄 Restart Lab
+            </button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Three.js Scene Setup
+        let scene, camera, renderer, controls;
+        let currentScenario = 0;
+        let scenarioObjects = [];
+        let identifiedFeatures = new Set();
+        let hintsUsed = { 0: 0, 1: 0, 2: 0 };
+        let scenariosCompleted = new Set();
+        let draggedElement = null;
+        let raycaster, mouse;
+        let cameraTarget;
+
+        // Zoom constraints
+        const MIN_ZOOM = 3;
+        const MAX_ZOOM = 18;
+        const ZOOM_SENSITIVITY = 0.002;
+
+        // Pan constraints
+        const MAX_PAN_X = 5;
+        const MAX_PAN_Y = 3;
+        const MAX_PAN_Z = 5;
+        const PAN_SENSITIVITY = 0.01;
+
+        // Scenario Data
+        const scenarios = [
+            {
+                name: "Xenolith in Basalt",
+                description: "Examine this outcrop showing a dark basalt lava flow containing a piece of lighter-colored diorite rock.",
+                features: ["Basalt lava flow", "Diorite xenolith"],
+                correctOrder: ["Diorite xenolith", "Basalt lava flow"],
+                hints: [
+                    "Think about the Principle of Inclusions. Which rock had to exist first before it could be incorporated into the other?",
+                    "The diorite piece is an inclusion (xenolith) within the basalt. For it to be inside the basalt, it must have been a pre-existing rock that was picked up by the lava.",
+                    "The diorite xenolith is older than the basalt lava flow. The diorite had to form first, then be broken into pieces, and finally incorporated into the basalt lava as it flowed."
+                ],
+                explanation: "The diorite xenolith must be older than the basalt. The principle of inclusions tells us that rock fragments within another rock must pre-date the host rock. The diorite formed first, was broken apart, and then was incorporated into the flowing basalt lava."
+            },
+            {
+                name: "Rip-up Clasts in Sandstone",
+                description: "Observe this sandstone layer containing angular fragments of dark shale scattered throughout.",
+                features: ["Sandstone matrix", "Shale clasts"],
+                correctOrder: ["Shale clasts", "Sandstone matrix"],
+                hints: [
+                    "Apply the Principle of Inclusions again. The shale fragments are contained within the sandstone - which had to exist first?",
+                    "These are called 'rip-up clasts.' They formed when flowing water or sediment ripped up pieces of an existing shale layer and incorporated them into new sediment that would become sandstone.",
+                    "The shale clasts are older than the sandstone matrix. The shale had to be deposited and partially lithified first, then it was ripped up and incorporated into the sandstone during a subsequent depositional event."
+                ],
+                explanation: "The shale clasts are older than the sandstone matrix. Using the principle of inclusions, the shale fragments must have existed before being ripped up and incorporated into the sandstone. The shale was deposited first, partially hardened, then eroded and redeposited within the sandstone."
+            },
+            {
+                name: "Faulted Sandstone Layers",
+                description: "Study this sequence of three layers with two faults cutting through the lower portion but stopping at a specific boundary.",
+                features: ["Lower sandstone", "Fault A", "Fault B", "Coal seam", "Upper sandstone"],
+                correctOrder: ["Lower sandstone", "Fault A", "Fault B", "Coal seam", "Upper sandstone"],
+                hints: [
+                    "Use the Principle of Cross-Cutting Relationships. The faults cut through some layers but stop at the coal seam. What does this tell you about timing?",
+                    "The lower sandstone had to exist before it could be faulted. The faults cut the lower sandstone but don't extend into the upper layers. This means the coal seam and upper sandstone were deposited AFTER faulting.",
+                    "Chronological order: (1) Lower sandstone deposited, (2) Both faults formed cutting the lower sandstone, (3) Coal seam deposited covering the faults, (4) Upper sandstone deposited on top. The faults can't cut what doesn't exist yet!"
+                ],
+                explanation: "From oldest to youngest: Lower sandstone was deposited first. Then Fault A and Fault B cut through it (using the principle of cross-cutting relationships, the faults must be younger than what they cut). The faults stop at the coal seam, indicating the coal seam was deposited AFTER faulting, covering the faults. Finally, the upper sandstone was deposited on top of the coal seam. Features can only cut through what already exists."
+            }
+        ];
+
+        // Initialize
+        function init() {
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87CEEB);
+
+            // Camera
+            const canvas = document.getElementById('canvas3d');
+            const aspect = canvas.clientWidth / canvas.clientHeight;
+            camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 1000);
+            camera.position.set(5, 5, 8);
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+            renderer.shadowMap.enabled = true;
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 10, 5);
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+
+            const fillLight = new THREE.DirectionalLight(0xffffff, 0.3);
+            fillLight.position.set(-5, 5, -5);
+            scene.add(fillLight);
+
+            // Raycaster for click detection
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+
+            // Camera target for orbit and pan
+            cameraTarget = new THREE.Vector3(0, 0, 0);
+
+            // Simple orbit controls (mouse drag to rotate)
+            setupOrbitControls();
+
+            // Build initial scenario
+            buildScenario(0);
+            updateUI();
+
+            // Event listeners
+            setupEventListeners();
+
+            // Animation loop
+            animate();
+        }
+
+        function setupOrbitControls() {
+            let isDragging = false;
+            let isPanning = false;
+            let previousMousePosition = { x: 0, y: 0 };
+
+            canvas3d.addEventListener('mousedown', (e) => {
+                if (e.button === 0) { // Left click
+                    isDragging = true;
+                    isPanning = e.shiftKey; // Check if Shift is held
+                    previousMousePosition = { x: e.clientX, y: e.clientY };
+                }
+            });
+
+            canvas3d.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    const deltaX = e.clientX - previousMousePosition.x;
+                    const deltaY = e.clientY - previousMousePosition.y;
+
+                    if (isPanning) {
+                        // Pan camera
+                        handlePan(deltaX, deltaY);
+                    } else {
+                        // Rotate camera around scene
+                        const rotationSpeed = 0.005;
+                        const distance = camera.position.distanceTo(cameraTarget);
+
+                        // Calculate position relative to target
+                        const offset = camera.position.clone().sub(cameraTarget);
+                        const radius = Math.sqrt(offset.x ** 2 + offset.z ** 2);
+                        const theta = Math.atan2(offset.z, offset.x);
+                        const phi = Math.atan2(Math.sqrt(offset.x ** 2 + offset.z ** 2), offset.y);
+
+                        const newTheta = theta - deltaX * rotationSpeed;
+                        const newPhi = Math.max(0.1, Math.min(Math.PI - 0.1, phi + deltaY * rotationSpeed));
+
+                        // Update camera position relative to target
+                        offset.x = distance * Math.sin(newPhi) * Math.cos(newTheta);
+                        offset.y = distance * Math.cos(newPhi);
+                        offset.z = distance * Math.sin(newPhi) * Math.sin(newTheta);
+
+                        camera.position.copy(cameraTarget).add(offset);
+                        camera.lookAt(cameraTarget);
+                    }
+
+                    previousMousePosition = { x: e.clientX, y: e.clientY };
+                }
+            });
+
+            canvas3d.addEventListener('mouseup', () => {
+                isDragging = false;
+                isPanning = false;
+            });
+
+            canvas3d.addEventListener('mouseleave', () => {
+                isDragging = false;
+                isPanning = false;
+            });
+
+            // Click to identify features
+            canvas3d.addEventListener('click', (e) => {
+                if (!isDragging) {
+                    handleFeatureClick(e);
+                }
+            });
+
+            // Mouse wheel zoom
+            canvas3d.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                handleZoom(e);
+            }, { passive: false });
+        }
+
+        function handleZoom(event) {
+            // Calculate current distance from target
+            const currentDistance = camera.position.distanceTo(cameraTarget);
+
+            // Calculate new distance based on scroll direction
+            // Positive deltaY = scroll down = zoom out (increase distance)
+            // Negative deltaY = scroll up = zoom in (decrease distance)
+            const zoomDelta = event.deltaY * ZOOM_SENSITIVITY;
+            const newDistance = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, currentDistance + zoomDelta));
+
+            // Calculate current spherical coordinates relative to target
+            const offset = camera.position.clone().sub(cameraTarget);
+            const theta = Math.atan2(offset.z, offset.x);
+            // Clamp value to prevent Math.acos NaN errors from floating-point precision
+            const phi = Math.acos(Math.max(-1, Math.min(1, offset.y / currentDistance)));
+
+            // Update camera position maintaining angles but changing distance
+            offset.x = newDistance * Math.sin(phi) * Math.cos(theta);
+            offset.y = newDistance * Math.cos(phi);
+            offset.z = newDistance * Math.sin(phi) * Math.sin(theta);
+
+            camera.position.copy(cameraTarget).add(offset);
+            camera.lookAt(cameraTarget);
+        }
+
+        function handlePan(deltaX, deltaY) {
+            // Get camera's right and up vectors for screen-space panning
+            const distance = camera.position.distanceTo(cameraTarget);
+
+            // Calculate pan amount based on distance (farther = larger pan)
+            const panScale = distance * PAN_SENSITIVITY;
+
+            // Get camera direction vectors
+            const cameraRight = new THREE.Vector3();
+            const cameraUp = new THREE.Vector3();
+
+            camera.getWorldDirection(new THREE.Vector3()); // Update camera matrix
+            cameraRight.setFromMatrixColumn(camera.matrix, 0); // Get right vector
+            cameraUp.setFromMatrixColumn(camera.matrix, 1); // Get up vector
+
+            // Calculate pan offset in world space
+            const panOffset = new THREE.Vector3();
+            cameraRight.multiplyScalar(-deltaX * panScale);
+            cameraUp.multiplyScalar(deltaY * panScale);
+            panOffset.add(cameraRight).add(cameraUp);
+
+            // Update camera target with constraints
+            const newTarget = cameraTarget.clone().add(panOffset);
+
+            // Clamp to pan limits
+            newTarget.x = Math.max(-MAX_PAN_X, Math.min(MAX_PAN_X, newTarget.x));
+            newTarget.y = Math.max(-MAX_PAN_Y, Math.min(MAX_PAN_Y, newTarget.y));
+            newTarget.z = Math.max(-MAX_PAN_Z, Math.min(MAX_PAN_Z, newTarget.z));
+
+            // Calculate how much the target actually moved (after clamping)
+            const actualOffset = newTarget.clone().sub(cameraTarget);
+
+            // Update both camera target and camera position
+            cameraTarget.copy(newTarget);
+            camera.position.add(actualOffset);
+            camera.lookAt(cameraTarget);
+        }
+
+        function handleFeatureClick(event) {
+            const rect = canvas3d.getBoundingClientRect();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(scenarioObjects[currentScenario].clickable, true);
+
+            if (intersects.length > 0) {
+                const object = intersects[0].object;
+                if (object.userData.featureName) {
+                    identifiedFeatures.add(object.userData.featureName);
+                    updateFeatureList();
+
+                    // Visual feedback
+                    flashObject(object);
+                }
+            }
+        }
+
+        function flashObject(object) {
+            const originalColor = object.material.color.clone();
+            object.material.color.set(0xffff00);
+            setTimeout(() => {
+                object.material.color.copy(originalColor);
+            }, 300);
+        }
+
+        function buildScenario(index) {
+            // Clear previous scenario
+            scenarioObjects.forEach(scenario => {
+                if (scenario.group) {
+                    scene.remove(scenario.group);
+                }
+            });
+            scenarioObjects = [];
+
+            const group = new THREE.Group();
+            const clickable = [];
+
+            switch(index) {
+                case 0:
+                    buildXenolithScenario(group, clickable);
+                    break;
+                case 1:
+                    buildRipUpScenario(group, clickable);
+                    break;
+                case 2:
+                    buildFaultedLayersScenario(group, clickable);
+                    break;
+            }
+
+            scene.add(group);
+            scenarioObjects[index] = { group, clickable };
+
+            // Reset camera
+            camera.position.set(5, 5, 8);
+            camera.lookAt(cameraTarget);
+        }
+
+        function buildXenolithScenario(group, clickable) {
+            // Basalt host rock (dark gray/black)
+            const basaltGeometry = new THREE.BoxGeometry(4, 3, 2.5);
+            const basaltMaterial = new THREE.MeshStandardMaterial({
+                color: 0x2d2d2d,
+                roughness: 0.8
+            });
+            const basalt = new THREE.Mesh(basaltGeometry, basaltMaterial);
+            basalt.userData.featureName = "Basalt lava flow";
+            basalt.castShadow = true;
+            basalt.receiveShadow = true;
+
+            // Diorite xenolith (lighter speckled gray)
+            const xenolithGeometry = new THREE.DodecahedronGeometry(0.8, 0);
+            const xenolithMaterial = new THREE.MeshStandardMaterial({
+                color: 0x9ca3af,
+                roughness: 0.7
+            });
+            const xenolith = new THREE.Mesh(xenolithGeometry, xenolithMaterial);
+            // Position on front surface of basalt so it's visible (z=1.6 protrudes from front face at z=1.25)
+            xenolith.position.set(0.5, 0, 1.6);
+            xenolith.userData.featureName = "Diorite xenolith";
+            xenolith.castShadow = true;
+
+            group.add(basalt);
+            group.add(xenolith);
+            clickable.push(basalt, xenolith);
+
+            // Add columnar joints texture to basalt (stylized)
+            for (let i = 0; i < 8; i++) {
+                const lineGeometry = new THREE.BoxGeometry(0.05, 3, 0.05);
+                const lineMaterial = new THREE.MeshBasicMaterial({ color: 0x1a1a1a });
+                const line = new THREE.Mesh(lineGeometry, lineMaterial);
+                const angle = (i / 8) * Math.PI * 2;
+                line.position.set(Math.cos(angle) * 1.5, 0, Math.sin(angle) * 1);
+                group.add(line);
+            }
+        }
+
+        function buildRipUpScenario(group, clickable) {
+            // Sandstone matrix (tan/beige)
+            const sandstoneGeometry = new THREE.BoxGeometry(4, 2.5, 2.5);
+            const sandstoneMaterial = new THREE.MeshStandardMaterial({
+                color: 0xd4a574,
+                roughness: 0.9
+            });
+            const sandstone = new THREE.Mesh(sandstoneGeometry, sandstoneMaterial);
+            sandstone.userData.featureName = "Sandstone matrix";
+            sandstone.castShadow = true;
+            sandstone.receiveShadow = true;
+            group.add(sandstone);
+            clickable.push(sandstone);
+
+            // Shale rip-up clasts (dark angular fragments)
+            const clastMaterial = new THREE.MeshStandardMaterial({
+                color: 0x3a3a3a,
+                roughness: 0.7
+            });
+
+            // Position clasts on front surface of sandstone so they're visible (z > 1.25)
+            const clastPositions = [
+                { x: -0.8, y: 0.5, z: 1.3, size: 0.4 },
+                { x: 0.6, y: -0.3, z: 1.4, size: 0.35 },
+                { x: -0.3, y: 0.8, z: 1.35, size: 0.3 },
+                { x: 1.2, y: 0.2, z: 1.45, size: 0.38 },
+                { x: -1.3, y: -0.5, z: 1.3, size: 0.32 }
+            ];
+
+            clastPositions.forEach((pos, i) => {
+                const clastGeometry = new THREE.BoxGeometry(pos.size, pos.size * 0.6, pos.size * 0.8);
+                const clast = new THREE.Mesh(clastGeometry, clastMaterial);
+                clast.position.set(pos.x, pos.y, pos.z);
+                clast.rotation.set(
+                    Math.random() * 0.5,
+                    Math.random() * Math.PI,
+                    Math.random() * 0.5
+                );
+                clast.userData.featureName = "Shale clasts";
+                clast.castShadow = true;
+                group.add(clast);
+                if (i === 0) clickable.push(clast); // Only first clast clickable to represent all
+            });
+
+            // Add cross-bedding lines for context
+            for (let i = 0; i < 6; i++) {
+                const lineGeometry = new THREE.BoxGeometry(4, 0.02, 2.5);
+                const lineMaterial = new THREE.MeshBasicMaterial({ color: 0xc4975a, transparent: true, opacity: 0.3 });
+                const line = new THREE.Mesh(lineGeometry, lineMaterial);
+                line.position.y = -1 + (i * 0.4);
+                line.rotation.z = 0.1;
+                group.add(line);
+            }
+        }
+
+        function buildFaultedLayersScenario(group, clickable) {
+            const layerWidth = 5;
+            const layerDepth = 2;
+
+            // Lower sandstone (tan)
+            const lowerSandstoneGeometry = new THREE.BoxGeometry(layerWidth, 1, layerDepth);
+            const lowerSandstoneMaterial = new THREE.MeshStandardMaterial({
+                color: 0xd4a574,
+                roughness: 0.9
+            });
+            const lowerSandstone = new THREE.Mesh(lowerSandstoneGeometry, lowerSandstoneMaterial);
+            lowerSandstone.position.y = -1.5;
+            lowerSandstone.userData.featureName = "Lower sandstone";
+            lowerSandstone.castShadow = true;
+            lowerSandstone.receiveShadow = true;
+            group.add(lowerSandstone);
+            clickable.push(lowerSandstone);
+
+            // Coal seam (black)
+            const coalGeometry = new THREE.BoxGeometry(layerWidth, 0.3, layerDepth);
+            const coalMaterial = new THREE.MeshStandardMaterial({
+                color: 0x1a1a1a,
+                roughness: 0.6
+            });
+            const coal = new THREE.Mesh(coalGeometry, coalMaterial);
+            coal.position.y = -0.85;
+            coal.userData.featureName = "Coal seam";
+            coal.castShadow = true;
+            coal.receiveShadow = true;
+            group.add(coal);
+            clickable.push(coal);
+
+            // Upper sandstone (lighter tan)
+            const upperSandstoneGeometry = new THREE.BoxGeometry(layerWidth, 1.2, layerDepth);
+            const upperSandstoneMaterial = new THREE.MeshStandardMaterial({
+                color: 0xe4c4a4,
+                roughness: 0.9
+            });
+            const upperSandstone = new THREE.Mesh(upperSandstoneGeometry, upperSandstoneMaterial);
+            upperSandstone.position.y = 0.3;
+            upperSandstone.userData.featureName = "Upper sandstone";
+            upperSandstone.castShadow = true;
+            upperSandstone.receiveShadow = true;
+            group.add(upperSandstone);
+            clickable.push(upperSandstone);
+
+            // Fault A (red plane) - cuts only lower sandstone
+            const faultAGeometry = new THREE.BoxGeometry(0.08, 1.2, layerDepth);
+            const faultAMaterial = new THREE.MeshStandardMaterial({
+                color: 0xdc2626,
+                roughness: 0.5
+            });
+            const faultA = new THREE.Mesh(faultAGeometry, faultAMaterial);
+            faultA.position.set(-1.2, -1.5, 0);
+            faultA.rotation.z = 0.3;
+            faultA.userData.featureName = "Fault A";
+            group.add(faultA);
+            clickable.push(faultA);
+
+            // Fault B (red plane) - cuts only lower sandstone
+            const faultBGeometry = new THREE.BoxGeometry(0.08, 1.2, layerDepth);
+            const faultBMaterial = new THREE.MeshStandardMaterial({
+                color: 0xdc2626,
+                roughness: 0.5
+            });
+            const faultB = new THREE.Mesh(faultBGeometry, faultBMaterial);
+            faultB.position.set(0.8, -1.5, 0);
+            faultB.rotation.z = -0.25;
+            faultB.userData.featureName = "Fault B";
+            group.add(faultB);
+            clickable.push(faultB);
+
+            // Add displacement to lower sandstone to show faulting
+            const displaceLeft = new THREE.Mesh(lowerSandstoneGeometry.clone(), lowerSandstoneMaterial.clone());
+            displaceLeft.position.set(-2, -1.7, 0);
+            displaceLeft.scale.x = 0.4;
+            displaceLeft.material.transparent = true;
+            displaceLeft.material.opacity = 0.7;
+            group.add(displaceLeft);
+
+            const displaceRight = new THREE.Mesh(lowerSandstoneGeometry.clone(), lowerSandstoneMaterial.clone());
+            displaceRight.position.set(2, -1.3, 0);
+            displaceRight.scale.x = 0.4;
+            displaceRight.material.transparent = true;
+            displaceRight.material.opacity = 0.7;
+            group.add(displaceRight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+
+        function setupEventListeners() {
+            // Scenario tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const scenario = parseInt(tab.dataset.scenario);
+                    switchScenario(scenario);
+                });
+            });
+
+            // Drag and drop
+            setupDragAndDrop();
+
+            // Buttons
+            document.getElementById('principlesBtn').addEventListener('click', showPrinciples);
+            document.getElementById('hintBtn').addEventListener('click', showHint);
+            document.getElementById('resetBtn').addEventListener('click', resetCurrentScenario);
+            document.getElementById('submitBtn').addEventListener('click', checkAnswer);
+
+            // Modal closes
+            document.getElementById('closePrinciples').addEventListener('click', () => {
+                document.getElementById('principlesModal').classList.remove('show');
+            });
+            document.getElementById('closeHint').addEventListener('click', () => {
+                document.getElementById('hintModal').classList.remove('show');
+            });
+            document.getElementById('closeSummary').addEventListener('click', () => {
+                document.getElementById('summaryModal').classList.remove('show');
+            });
+            document.getElementById('restartBtn').addEventListener('click', restartLab);
+
+            // Window resize
+            window.addEventListener('resize', () => {
+                const canvas = document.getElementById('canvas3d');
+                camera.aspect = canvas.clientWidth / canvas.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+            });
+        }
+
+        function switchScenario(index) {
+            currentScenario = index;
+            buildScenario(index);
+            identifiedFeatures.clear();
+            updateUI();
+            hideFeedback();
+
+            // Reset camera target to origin
+            cameraTarget.set(0, 0, 0);
+
+            // Update tab states
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+                if (parseInt(tab.dataset.scenario) === index) {
+                    tab.classList.add('active');
+                }
+            });
+        }
+
+        function updateUI() {
+            const scenario = scenarios[currentScenario];
+
+            // Update scenario info
+            document.getElementById('scenarioInfo').innerHTML = `
+                <h3>${scenario.name}</h3>
+                <p>${scenario.description}</p>
+            `;
+
+            // Update feature list
+            updateFeatureList();
+
+            // Update draggables and drop zones
+            updateDraggables();
+
+            // Update progress dots
+            updateProgressDots();
+        }
+
+        function updateFeatureList() {
+            const scenario = scenarios[currentScenario];
+            const featureList = document.getElementById('featureList');
+            featureList.innerHTML = '';
+
+            scenario.features.forEach(feature => {
+                const li = document.createElement('li');
+                li.className = 'feature-item';
+                li.textContent = feature;
+
+                if (identifiedFeatures.has(feature)) {
+                    li.classList.add('identified');
+                    li.textContent += ' ✓';
+                }
+
+                featureList.appendChild(li);
+            });
+        }
+
+        function updateDraggables() {
+            const scenario = scenarios[currentScenario];
+            const container = document.getElementById('draggablesContainer');
+            const dropZones = document.getElementById('dropZones');
+
+            container.innerHTML = '<div style="font-size: 12px; font-weight: 600; margin-bottom: 10px; color: #667eea;">Drag features below:</div>';
+            dropZones.innerHTML = '';
+
+            // Create draggable items
+            scenario.features.forEach(feature => {
+                const item = document.createElement('div');
+                item.className = 'draggable-item';
+                item.textContent = feature;
+                item.draggable = true;
+                item.dataset.feature = feature;
+                container.appendChild(item);
+            });
+
+            // Create drop zones
+            for (let i = 0; i < scenario.features.length; i++) {
+                const zone = document.createElement('div');
+                zone.className = 'drop-zone';
+                zone.textContent = `Position ${i + 1}`;
+                zone.dataset.position = i;
+                dropZones.appendChild(zone);
+            }
+        }
+
+        function setupDragAndDrop() {
+            document.addEventListener('dragstart', (e) => {
+                if (e.target.classList.contains('draggable-item')) {
+                    draggedElement = e.target;
+                    e.target.classList.add('dragging');
+                }
+            });
+
+            document.addEventListener('dragend', (e) => {
+                if (e.target.classList.contains('draggable-item')) {
+                    e.target.classList.remove('dragging');
+                }
+            });
+
+            document.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                if (e.target.classList.contains('drop-zone')) {
+                    e.target.classList.add('drag-over');
+                }
+            });
+
+            document.addEventListener('dragleave', (e) => {
+                if (e.target.classList.contains('drop-zone')) {
+                    e.target.classList.remove('drag-over');
+                }
+            });
+
+            document.addEventListener('drop', (e) => {
+                e.preventDefault();
+                if (e.target.classList.contains('drop-zone') && draggedElement) {
+                    // Clear previous content
+                    e.target.innerHTML = '';
+
+                    // Clone the dragged element
+                    const clone = draggedElement.cloneNode(true);
+                    clone.draggable = true;
+                    e.target.appendChild(clone);
+                    e.target.classList.add('filled');
+                    e.target.classList.remove('drag-over');
+
+                    // Hide original if it's in the draggables container
+                    if (draggedElement.parentElement.id === 'draggablesContainer') {
+                        draggedElement.style.display = 'none';
+                    }
+
+                    draggedElement = null;
+                }
+            });
+        }
+
+        function showPrinciples() {
+            document.getElementById('principlesModal').classList.add('show');
+        }
+
+        function showHint() {
+            const scenario = scenarios[currentScenario];
+            const hintLevel = hintsUsed[currentScenario];
+
+            if (hintLevel >= scenario.hints.length) {
+                document.getElementById('hintContent').innerHTML = '<p>No more hints available for this scenario!</p>';
+            } else {
+                document.getElementById('hintContent').innerHTML = `<p>${scenario.hints[hintLevel]}</p>`;
+                hintsUsed[currentScenario]++;
+                updateHintBadge();
+            }
+
+            document.getElementById('hintModal').classList.add('show');
+        }
+
+        function updateHintBadge() {
+            const scenario = scenarios[currentScenario];
+            const remaining = scenario.hints.length - hintsUsed[currentScenario];
+            document.getElementById('hintBadge').textContent = Math.max(0, remaining);
+        }
+
+        function resetCurrentScenario() {
+            identifiedFeatures.clear();
+            updateDraggables();
+            updateFeatureList();
+            hideFeedback();
+        }
+
+        function checkAnswer() {
+            const scenario = scenarios[currentScenario];
+            const dropZones = document.querySelectorAll('.drop-zone');
+            const userOrder = [];
+
+            // Collect user's order
+            dropZones.forEach(zone => {
+                const item = zone.querySelector('.draggable-item');
+                if (item) {
+                    userOrder.push(item.dataset.feature);
+                }
+            });
+
+            // Check if all features are placed
+            if (userOrder.length !== scenario.features.length) {
+                showFeedback(false, "Please place all features on the timeline before submitting!");
+                return;
+            }
+
+            // Check correctness
+            const isCorrect = JSON.stringify(userOrder) === JSON.stringify(scenario.correctOrder);
+
+            if (isCorrect) {
+                scenariosCompleted.add(currentScenario);
+                showFeedback(true, `Excellent! ${scenario.explanation}`);
+                updateTabCompletion();
+                updateProgressDots();
+
+                // Check if all scenarios complete
+                if (scenariosCompleted.size === scenarios.length) {
+                    setTimeout(showSummary, 2000);
+                }
+            } else {
+                // Mark incorrect items
+                dropZones.forEach((zone, index) => {
+                    const item = zone.querySelector('.draggable-item');
+                    if (item) {
+                        if (item.dataset.feature === scenario.correctOrder[index]) {
+                            item.classList.add('correct');
+                            item.classList.remove('incorrect');
+                        } else {
+                            item.classList.add('incorrect');
+                            item.classList.remove('correct');
+                        }
+                    }
+                });
+
+                showFeedback(false, "Not quite right. Red items are in the wrong position. Review the geological principles and try again!");
+            }
+        }
+
+        function showFeedback(isSuccess, message) {
+            const feedbackBox = document.getElementById('feedbackBox');
+            feedbackBox.className = 'feedback-box show ' + (isSuccess ? 'success' : 'error');
+            feedbackBox.innerHTML = `<p>${message}</p>`;
+        }
+
+        function hideFeedback() {
+            document.getElementById('feedbackBox').classList.remove('show');
+        }
+
+        function updateTabCompletion() {
+            document.querySelectorAll('.tab').forEach(tab => {
+                const scenario = parseInt(tab.dataset.scenario);
+                if (scenariosCompleted.has(scenario)) {
+                    tab.classList.add('completed');
+                }
+            });
+        }
+
+        function updateProgressDots() {
+            const dots = document.querySelectorAll('.progress-dot');
+            dots.forEach((dot, index) => {
+                dot.classList.remove('active', 'completed');
+                if (index === currentScenario) {
+                    dot.classList.add('active');
+                } else if (scenariosCompleted.has(index)) {
+                    dot.classList.add('completed');
+                }
+            });
+        }
+
+        function showSummary() {
+            const totalHints = Object.values(hintsUsed).reduce((a, b) => a + b, 0);
+            const maxScore = 100;
+            const hintPenalty = totalHints * 5;
+            const finalScore = Math.max(0, maxScore - hintPenalty);
+
+            document.getElementById('finalScore').textContent = finalScore;
+
+            let message = '';
+            if (finalScore >= 90) message = '🌟 Outstanding work!';
+            else if (finalScore >= 75) message = '👏 Great job!';
+            else if (finalScore >= 60) message = '👍 Good effort!';
+            else message = '📚 Keep practicing!';
+
+            document.getElementById('scoreMessage').textContent = message;
+
+            let summaryHTML = '';
+            scenarios.forEach((scenario, index) => {
+                summaryHTML += `
+                    <div class="scenario-summary">
+                        <h3>${scenario.name}</h3>
+                        <div class="answer-review">
+                            <p><strong>Correct Order:</strong></p>
+                            <div class="correct-order">
+                                ${scenario.correctOrder.map((feature, i) =>
+                                    `${i + 1}. ${feature}`
+                                ).join('<br>')}
+                            </div>
+                            <p style="margin-top: 10px;"><strong>Explanation:</strong> ${scenario.explanation}</p>
+                            <p style="margin-top: 5px; font-size: 12px; color: #666;">Hints used: ${hintsUsed[index]}</p>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('summaryContent').innerHTML = summaryHTML;
+            document.getElementById('summaryModal').classList.add('show');
+        }
+
+        function restartLab() {
+            scenariosCompleted.clear();
+            hintsUsed = { 0: 0, 1: 0, 2: 0 };
+            switchScenario(0);
+            updateHintBadge();
+            updateTabCompletion();
+            document.getElementById('summaryModal').classList.remove('show');
+        }
+
+        // Start the application
+        init();
+    </script>
+</body>
+</html>
